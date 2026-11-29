@@ -58,6 +58,7 @@ npm run dev
 | 还款记录 | `repayment` | 还款记录 | 关联合同、应还日期、应还金额 |
 | 催收管理 | `collection` | 催收单 | 关联合同、逾期金额、逾期天数 |
 | 抵押物管理 | `collateral` | 抵押物 | 关联申请、抵押物类型、评估价值 |
+| 解押办理 | `release` | 解押办理 | 结清合同、押品解除证明、解押回执 |
 | 客户档案 | `customer_profile` | 客户 | 客户姓名、身份证号、联系电话 |
 | 授信额度 | `credit_line` | 额度单 | 关联客户、授信金额、已用额度 |
 | 贷后检查 | `review_report` | 检查单 | 关联合同、检查类型、检查结论 |
@@ -78,3 +79,20 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，用于承载各模块的业务规则。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 解押办理
+
+抵押物确认解除后，结清合同要完成收尾还需要一张能分辨“哪些押品已具备交付条件”的视图。
+`/release` 列出全部结清合同的解押办理，`/release/:contractId` 是单个合同的解押看板；
+合同工作台的“收尾待办”、抵押物列表的“登记关联证明”也复用同一套接口。
+
+- 合同款项未结清时，即使收到解除证明也不能交付解押回执，也不能把押品置为已解押。
+- 解除证明必须对应该押品的本轮登记批次；旧登记押品和旧证明只作为历史记录展示，不能替代。
+- 看板区分“待核证明”“可交付回执”“已交付回执”，客户领取视角只显示此刻真正能领走的回执。
+- 收尾时逐件核对押品与回执；同一件押品的回执重复签收只计一次；两件押品都解除后才允许完成收尾。
+- 证明核验、押品确认解除、回执签收都会回写合同收尾待办（`release_task`）。
+
+接口：`GET /api/release/contracts`、`GET /api/release/contracts/{id}`、
+`GET /api/release/contracts/{id}/pickup`、`POST /api/release/collaterals/{id}/certificates`、
+`POST /api/release/certificates/{id}/verify`、`POST /api/release/collaterals/{id}/receipt`、
+`POST /api/release/contracts/{id}/close`。

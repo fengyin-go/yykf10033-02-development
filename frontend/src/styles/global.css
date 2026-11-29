@@ -84,3 +84,39 @@ body { margin: 0; background: #f6f8fb; color: #1f2937; }
 .cross-name { display: block; font-size: 13px; font-weight: 600; }
 .cross-value { font-size: 20px; color: var(--brand); }
 .cross-desc { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+/* 解押办理看板 */
+.release-index .page-desc, .release-board .page-desc { max-width: 780px; }
+.release-back { margin: 0 0 4px; font-size: 12px; }
+.release-back a { color: var(--brand); text-decoration: none; }
+.release-badge { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 12px; border: 1px solid var(--border); background: #f8fafc; color: var(--muted); }
+.release-badge.done { background: #ecfdf3; border-color: #86efac; color: #15803d; }
+.release-badge.ready { background: #e8f2ff; border-color: #93c5fd; color: var(--brand); }
+.release-badge.active { background: #fff7ed; border-color: #fdba74; color: #c2410c; }
+.release-badge.blocked { background: #fef3f2; border-color: #fda29b; color: #b42318; }
+.release-badge.idle { background: #f8fafc; }
+.release-banner { display: flex; flex-direction: column; gap: 4px; background: #ecfdf3; border: 1px solid #86efac; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: #15803d; }
+.release-banner.blocked { background: #fffaeb; border-color: #fec84b; color: #b54708; }
+.release-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.release-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+.release-card h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.release-card .count { background: #eef2f7; color: var(--muted); border-radius: 999px; font-size: 12px; padding: 1px 8px; }
+.release-ticket { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: #fbfcfe; }
+.release-ticket.ready { border-color: #93c5fd; background: #f5f9ff; }
+.release-ticket header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+.release-dl { display: grid; grid-template-columns: 78px 1fr; gap: 4px 8px; margin: 0 0 8px; font-size: 12px; }
+.release-dl dt { color: var(--muted); }
+.release-dl dd { margin: 0; }
+.release-do-summary { background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.release-blockers { color: #b54708; font-size: 13px; margin: 8px 0 0; }
+.release-receipt-list, .release-verified-list, .failure-reasons { margin: 4px 0; padding-left: 18px; font-size: 13px; }
+.release-error { margin-top: 8px; }
+.muted { color: var(--muted); }
+.history-hint { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
+.history-tag { font-size: 11px; color: #b42318; background: #fef3f2; border: 1px solid #fda29b; border-radius: 4px; padding: 1px 6px; width: fit-content; }
+.pickup-blocked { display: inline-block; margin-right: 10px; color: #b54708; }
+.release-card.failure, .failure { background: #fffbfa; border-color: #fda29b; }
+.release-task-modal .release-ticket { background: #fff; }
+.release-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.release-modal-head h3 { margin: 0; }
+@media (max-width: 960px) { .release-columns { grid-template-columns: 1fr; } }

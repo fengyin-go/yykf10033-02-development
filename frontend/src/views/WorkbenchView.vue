@@ -4,6 +4,11 @@
       <div>
         <h2>{{ meta.name }}</h2>
         <p class="page-desc">{{ meta.desc }}</p>
+        <p v-if="meta.key === 'contract'" class="page-desc">
+          结清合同可查看
+          <RouterLink to="/release">解押办理清单</RouterLink>
+          ，逐件核验解除证明、交付回执并完成收尾。
+        </p>
       </div>
       <div class="page-actions">
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
@@ -60,6 +65,32 @@
             >
               {{ action }}
             </button>
+            <button
+              v-if="meta.key === 'collateral' && row.status === '已登记' && row.本轮登记 !== false"
+              class="link"
+              type="button"
+              :data-testid="`register-cert-${row.id}`"
+              @click="openCertificate(row)"
+            >
+              登记关联证明
+            </button>
+            <button
+              v-if="meta.key === 'contract' && row.status === '已结清'"
+              class="link"
+              type="button"
+              :data-testid="`contract-task-${row.id}`"
+              @click="openTask(row)"
+            >
+              收尾待办
+            </button>
+            <RouterLink
+              v-if="meta.key === 'contract' && row.status === '已结清'"
+              class="link"
+              :to="`/release/${row.id}`"
+              :data-testid="`contract-release-${row.id}`"
+            >
+              解押看板
+            </RouterLink>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -77,6 +108,16 @@
           <span>{{ field }}</span>
           <input v-model="createValues[field]" :data-testid="`create-${field}`" required />
         </label>
+        <template v-if="meta.key === 'collateral'">
+          <label class="create-field">
+            <span>证明编号（选填，登记后进入待核验）</span>
+            <input v-model="certificateValues.certificate_no" data-testid="create-证明编号" />
+          </label>
+          <label class="create-field">
+            <span>证明类型</span>
+            <input v-model="certificateValues.certificate_type" data-testid="create-证明类型" />
+          </label>
+        </template>
         <div class="page-actions">
           <button class="btn" type="button" @click="showCreate = false">取消</button>
           <button class="btn primary" data-testid="submit-create" type="submit" :disabled="creating">
@@ -85,6 +126,42 @@
         </div>
       </form>
     </div>
+
+    <div v-if="certificateTarget" class="modal-backdrop" data-testid="cert-modal">
+      <form class="modal" @submit.prevent="submitCertificate">
+        <h3>登记关联证明 · {{ certificateTarget.抵押物类型 }}</h3>
+        <p class="muted">
+          押品 {{ certificateTarget.押品编号 || `#${certificateTarget.id}` }} ·
+          本轮登记批次 {{ certificateTarget.登记批次 || '——' }}，旧登记的解除证明不能替代。
+        </p>
+        <label class="create-field">
+          <span>证明编号</span>
+          <input v-model="certificateValues.certificate_no" data-testid="cert-no" required />
+        </label>
+        <label class="create-field">
+          <span>证明类型</span>
+          <input v-model="certificateValues.certificate_type" data-testid="cert-type" required />
+        </label>
+        <label class="create-field">
+          <span>登记批次</span>
+          <input v-model="certificateValues.batch" data-testid="cert-batch" required />
+        </label>
+        <div class="page-actions">
+          <button class="btn" type="button" @click="certificateTarget = null">取消</button>
+          <button class="btn primary" type="submit" :disabled="creating" data-testid="submit-cert">
+            {{ creating ? '提交中…' : '登记并等待核验' }}
+          </button>
+        </div>
+        <p v-if="certificateError" class="error-text" data-testid="cert-error">{{ certificateError }}</p>
+      </form>
+    </div>
+
+    <ReleaseTaskModal
+      v-if="taskContractId"
+      :contract-id="taskContractId"
+      @close="taskContractId = null"
+      @changed="reload"
+    />
 
     <!-- 跨模块联动展示 -->
     <section v-if="crossFlowData.tips.length" class="cross-module-section">
@@ -128,6 +205,8 @@ import {
   runAction as applyAction,
   loadOverview,
 } from '@/api/backend-service'
+import { registerCertificate } from '@/api/release'
+import ReleaseTaskModal from '@/components/ReleaseTaskModal.vue'
 import type { EntryRow } from '@/data/types'
 
 // 跨模块联动关系映射
@@ -171,6 +250,10 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const certificateTarget = ref<EntryRow | null>(null)
+const certificateValues = ref({ certificate_no: '', certificate_type: '', batch: '' })
+const certificateError = ref('')
+const taskContractId = ref<number | null>(null)
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
@@ -233,15 +316,55 @@ async function exportRows() {
 
 function openCreate() {
   createValues.value = Object.fromEntries(meta.fields.map((field) => [field, '']))
+  certificateValues.value = { certificate_no: '', certificate_type: '', batch: '' }
   errorMessage.value = ''
   showCreate.value = true
+}
+
+function openCertificate(row: EntryRow) {
+  certificateTarget.value = row
+  certificateError.value = ''
+  certificateValues.value = {
+    certificate_no: '',
+    certificate_type: `${row.抵押物类型 || '抵押物'}解除抵押证明`,
+    batch: String(row.登记批次 || ''),
+  }
+}
+
+async function submitCertificate() {
+  if (!certificateTarget.value) return
+  creating.value = true
+  certificateError.value = ''
+  try {
+    const result = await registerCertificate(Number(certificateTarget.value.id), certificateValues.value)
+    if (!result.ok) throw new Error(result.message)
+    certificateTarget.value = null
+    await reload()
+  } catch (error) {
+    certificateError.value = error instanceof Error ? error.message : '解除证明登记失败'
+  } finally {
+    creating.value = false
+  }
+}
+
+function openTask(row: EntryRow) {
+  taskContractId.value = Number(row.id)
 }
 
 async function submitCreate() {
   creating.value = true
   errorMessage.value = ''
   try {
-    const result = await createEntry(meta.key, createValues.value)
+    const values: Record<string, string> = { ...createValues.value }
+    if (meta.key === 'collateral') {
+      if (certificateValues.value.certificate_no) {
+        values['证明编号'] = certificateValues.value.certificate_no
+      }
+      if (certificateValues.value.certificate_type) {
+        values['证明类型'] = certificateValues.value.certificate_type
+      }
+    }
+    const result = await createEntry(meta.key, values)
     if (!result.ok) throw new Error(result.message)
     showCreate.value = false
     await reload()
